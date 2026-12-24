@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tủ đồ thông minh & Phối đồ AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display for chic aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F2',
+                        sand: '#EFE9DE',
+                        beige: '#E5DCCB',
+                        taupe: '#9C8F7E',
+                        espresso: '#3B3228',
+                        terracotta: '#C87D65',
+                        sage: '#8A9A86',
+                        blush: '#E6C2BF',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF7F2;
+            color: #3B3228;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8CFC0;
+            border-radius: 10px;
+        }
+        /* Scan line animation */
+        @keyframes scanLine {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scanLine 1.8s ease-in-out infinite;
+        }
+        /* Smooth card fade in */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up {
+            animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Toast Notification Container (No alert()) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-cream/85 backdrop-blur-md border-b border-beige">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-espresso text-cream flex items-center justify-center shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-lg sm:text-xl font-semibold tracking-tight leading-none">Atelier AI</h1>
+                    <p class="text-[11px] text-taupe uppercase tracking-wider mt-0.5">Tủ đồ thông minh & Phối đồ</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs (Desktop) -->
+            <nav class="hidden md:flex items-center bg-sand/70 p-1 rounded-full border border-beige/60">
+                <button onclick="switchTab('mixer')" id="nav-mixer" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-white text-espresso shadow-sm">
+                    Phối đồ AI
+                </button>
+                <button onclick="switchTab('wardrobe')" id="nav-wardrobe" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-taupe hover:text-espresso">
+                    Tủ đồ & Scan (<span id="wardrobe-count-badge">0</span>)
+                </button>
+                <button onclick="switchTab('saved')" id="nav-saved" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-taupe hover:text-espresso">
+                    Bộ sưu tập (<span id="saved-count-badge">0</span>)
+                </button>
+            </nav>
+
+            <!-- Quick Action -->
+            <button onclick="switchTab('wardrobe'); openScanModal()" class="flex items-center gap-1.5 bg-espresso hover:bg-espresso/90 text-cream text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition shadow-sm active:scale-95">
+                <i data-lucide="scan-line" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Scan đồ mới</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+
+        <!-- ================= TAB 1: AI OUTFIT MIXER ================= -->
+        <section id="tab-mixer" class="tab-content fade-up">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Panel: Controls / Preferences -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-beige/80 space-y-5">
+                    <div>
+                        <h2 class="font-serif text-2xl font-medium text-espresso">Hôm nay bạn mặc gì?</h2>
+                        <p class="text-sm text-taupe mt-1">Chọn hoàn cảnh và thời tiết để AI phối bộ đồ chuẩn gu từ tủ của bạn.</p>
+                    </div>
+
+                    <!-- Occasion -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-taupe flex items-center gap-1.5">
+                            <i data-lucide="calendar-heart" class="w-3.5 h-3.5"></i> Hoàn cảnh / Dịp
+                        </label>
+                        <div class="flex flex-wrap gap-2" id="occasion-options">
+                            <button type="button" data-value="Đi học" class="pref-btn active-pref px-3.5 py-2 rounded-xl text-sm border transition-all">📚 Đi học</button>
+                            <button type="button" data-value="Đi chơi/Cafe" class="pref-btn px-3.5 py-2 rounded-xl text-sm border transition-all">☕ Đi chơi/Cafe</button>
+                            <button type="button" data-value="Hẹn hò" class="pref-btn px-3.5 py-2 rounded-xl text-sm border transition-all">🌹 Hẹn hò</button>
+                            <button type="button" data-value="Dự tiệc" class="pref-btn px-3.5 py-2 rounded-xl text-sm border transition-all">✨ Dự tiệc</button>
+                            <button type="button" data-value="Ở nhà" class="pref-btn px-3.5 py-2 rounded-xl text-sm border transition-all">🛋️ Ở nhà</button>
+                        </div>
+                    </div>
+
+                    <!-- Weather -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-taupe flex items-center gap-1.5">
+                            <i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i> Thời tiết
+                        </label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="weather-options">
+                            <button type="button" data-value="Nắng nóng" class="pref-btn px-3 py-2 rounded-xl text-xs sm:text-sm border transition-all text-center">☀️ Nắng nóng</button>
+                            <button type="button" data-value="Mát mẻ" class="pref-btn active-pref px-3 py-2 rounded-xl text-xs sm:text-sm border transition-all text-center">🌤️ Mát mẻ</button>
+                            <button type="button" data-value="Se lạnh" class="pref-btn px-3 py-2 rounded-xl text-xs sm:text-sm border transition-all text-center">🍂 Se lạnh</button>
+                            <button type="button" data-value="Mưa" class="pref-btn px-3 py-2 rounded-xl text-xs sm:text-sm border transition-all text-center">🌧️ Mưa</button>
+                        </div>
+                    </div>
+
+                    <!-- Preferred Style -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-taupe flex items-center gap-1.5">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Phong cách ưu tiên
+                        </label>
+                        <div class="flex flex-wrap gap-2" id="style-options">
+                            <button type="button" data-value="Tất cả" class="pref-btn active-pref px-3 py-1.5 rounded-full text-xs border transition-all">Tự động hài hòa</button>
+                            <button type="button" data-value="Casual" class="pref-btn px-3 py-1.5 rounded-full text-xs border transition-all">Casual</button>
+                            <button type="button" data-value="Coquette" class="pref-btn px-3 py-1.5 rounded-full text-xs border transition-all">Coquette</button>
+                            <button type="button" data-value="Vintage" class="pref-btn px-3 py-1.5 rounded-full text-xs border transition-all">Vintage</button>
+                            <button type="button" data-value="Thanh lịch" class="pref-btn px-3 py-1.5 rounded-full text-xs border transition-all">Thanh lịch</button>
+                            <button type="button" data-value="Năng động" class="pref-btn px-3 py-1.5 rounded-full text-xs border transition-all">Năng động</button>
+                        </div>
+                    </div>
+
+                    <!-- Color Palette -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-taupe flex items-center gap-1.5">
+                            <i data-lucide="palette" class="w-3.5 h-3.5"></i> Tông màu mong muốn
+                        </label>
+                        <select id="palette-select" class="w-full bg-cream border border-beige rounded-xl px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-taupe/30">
+                            <option value="auto">Tự động phối màu hài hòa</option>
+                            <option value="neutral">Trung tính / Minimal (Trắng, Đen, Be, Xám)</option>
+                            <option value="pastel">Nhẹ nhàng / Pastel (Hồng, Kem, Xanh nhạt)</option>
+                            <option value="earth">Ấm áp / Earth Tone (Nâu, Be, Xanh rêu)</option>
+                            <option value="denim">Trẻ trung / Denim (Xanh denim, Trắng, Đen)</option>
+                        </select>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <div class="pt-2">
+                        <button onclick="generateOutfit()" class="w-full bg-espresso hover:bg-espresso/90 text-cream font-medium py-3.5 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.98]">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-blush"></i>
+                            <span>Phối đồ ngay</span>
+                        </button>
+                        <p class="text-[11px] text-center text-taupe mt-2.5">
+                            Mẹo: Nhấn biểu tượng ổ khóa 🔒 trên từng món để giữ lại khi đổi set mới.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Visual Outfit Collage Result -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-beige/80 min-h-[500px] flex flex-col">
+                        
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-terracotta">Gợi ý từ AI Stylist</span>
+                                <h3 id="outfit-title" class="font-serif text-xl sm:text-2xl font-medium text-espresso">Sẵn sàng lên đồ</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="generateOutfit()" title="Phối lại" class="p-2.5 rounded-full bg-cream hover:bg-sand text-espresso transition border border-beige">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="saveCurrentOutfit()" id="btn-save-outfit" disabled class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-sand text-taupe text-sm font-medium transition disabled:opacity-50 enabled:bg-terracotta enabled:text-white enabled:hover:opacity-90">
+                                    <i data-lucide="heart" class="w-4 h-4"></i>
+                                    <span>Lưu set đồ</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Empty State / Prompt to Load Sample -->
+                        <div id="mixer-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                            <div class="w-20 h-20 rounded-full bg-cream border border-beige flex items-center justify-center mb-4">
+                                <i data-lucide="shirt" class="w-9 h-9 text-taupe"></i>
+                            </div>
+                            <h4 class="font-medium text-espresso text-lg">Tủ đồ của bạn đang chờ được khám phá</h4>
+                            <p class="text-sm text-taupe max-w-sm mt-1.5 mb-5">Hãy tải lên quần áo của bạn hoặc nạp nhanh tủ đồ mẫu để AI bắt đầu phối đồ thông minh nhé.</p>
+                            <div class="flex flex-wrap justify-center gap-3">
+                                <button onclick="loadSampleWardrobe()" class="px-4 py-2.5 rounded-full bg-espresso text-cream text-sm font-medium hover:bg-espresso/90 transition flex items-center gap-1.5 shadow-sm">
+                                    <i data-lucide="package-plus" class="w-4 h-4"></i> Nạp tủ đồ mẫu (15 món)
+                                </button>
+                                <button onclick="switchTab('wardrobe'); openScanModal()" class="px-4 py-2.5 rounded-full bg-cream border border-beige text-espresso text-sm font-medium hover:bg-sand transition">
+                                    Tự tải ảnh lên
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Outfit Collage Grid -->
+                        <div id="outfit-result-container" class="hidden flex-1 flex flex-col justify-between gap-5">
+                            <div id="outfit-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                                <!-- Dynamic outfit cards rendered here -->
+                            </div>
+
+                            <!-- AI Styling Explanation Box -->
+                            <div class="bg-cream/90 rounded-2xl p-4 border border-beige space-y-2">
+                                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-espresso">
+                                    <i data-lucide="message-square-quote" class="w-4 h-4 text-terracotta"></i>
+                                    Lời khuyên & Phân tích phối đồ
+                                </div>
+                                <p id="outfit-reasoning" class="text-sm text-espresso/85 leading-relaxed"></p>
+                                <div id="outfit-tags-summary" class="flex flex-wrap gap-1.5 pt-1"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: WARDROBE & SCAN ================= -->
+        <section id="tab-wardrobe" class="tab-content hidden fade-up space-y-6">
+            
+            <!-- Top Action Bar -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-beige/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-serif text-2xl font-medium text-espresso">Tủ đồ của tôi</h2>
+                    <p class="text-sm text-taupe mt-0.5">Quản lý và quét thêm quần áo để AI có thêm dữ liệu phối đồ.</p>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="loadSampleWardrobe()" class="px-4 py-2.5 rounded-full bg-cream hover:bg-sand border border-beige text-espresso text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="package-plus" class="w-4 h-4"></i> Nạp đồ mẫu
+                    </button>
+                    <button onclick="openScanModal()" class="px-5 py-2.5 rounded-full bg-espresso hover:bg-espresso/90 text-cream text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Scan / Thêm đồ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category Filters -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar" id="wardrobe-filter-bar">
+                <button onclick="filterWardrobe('Tất cả')" data-cat="Tất cả" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-espresso text-cream transition">Tất cả</button>
+                <button onclick="filterWardrobe('Áo')" data-cat="Áo" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-white border border-beige text-taupe hover:text-espresso transition">Áo</button>
+                <button onclick="filterWardrobe('Quần/Váy')" data-cat="Quần/Váy" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-white border border-beige text-taupe hover:text-espresso transition">Quần / Váy</button>
+                <button onclick="filterWardrobe('Áo khoác')" data-cat="Áo khoác" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-white border border-beige text-taupe hover:text-espresso transition">Áo khoác</button>
+                <button onclick="filterWardrobe('Giày')" data-cat="Giày" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-white border border-beige text-taupe hover:text-espresso transition">Giày</button>
+                <button onclick="filterWardrobe('Phụ kiện')" data-cat="Phụ kiện" class="cat-filter-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-white border border-beige text-taupe hover:text-espresso transition">Phụ kiện</button>
+            </div>
+
+            <!-- Wardrobe Grid -->
+            <div id="wardrobe-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <!-- Items rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: SAVED OUTFITS ================= -->
+        <section id="tab-saved" class="tab-content hidden fade-up space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-beige/80 flex items-center justify-between">
+                <div>
+                    <h2 class="font-serif text-2xl font-medium text-espresso">Bộ sưu tập đã lưu</h2>
+                    <p class="text-sm text-taupe mt-0.5">Những công thức phối đồ yêu thích bạn đã lưu lại.</p>
+                </div>
+            </div>
+
+            <div id="saved-outfits-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Saved outfits rendered here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-beige flex justify-around py-2 px-2 pb-safe">
+        <button onclick="switchTab('mixer')" id="mob-mixer" class="mob-nav-btn flex flex-col items-center gap-0.5 px-4 py-1 text-espresso">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Phối đồ</span>
+        </button>
+        <button onclick="switchTab('wardrobe')" id="mob-wardrobe" class="mob-nav-btn flex flex-col items-center gap-0.5 px-4 py-1 text-taupe">
+            <i data-lucide="shirt" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Tủ đồ</span>
+        </button>
+        <button onclick="switchTab('saved')" id="mob-saved" class="mob-nav-btn flex flex-col items-center gap-0.5 px-4 py-1 text-taupe">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Đã lưu</span>
+        </button>
+    </nav>
+
+    <!-- ================= MODAL: SCAN / UPLOAD CLOTHING ================= -->
+    <div id="scan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-beige p-5 sm:p-6 fade-up">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="font-serif text-xl font-medium text-espresso">Scan quần áo vào tủ</h3>
+                    <p class="text-xs text-taupe">Tải ảnh lên để hệ thống tự động nhận diện màu sắc</p>
+                </div>
+                <button onclick="closeScanModal()" class="p-2 rounded-full hover:bg-sand text-taupe transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="add-item-form" onsubmit="handleSaveNewItem(event)" class="space-y-4">
+                
+                <!-- Drag & Drop / Camera Upload Area -->
+                <div id="drop-zone" onclick="document.getElementById('file-input').click()" class="relative border-2 border-dashed border-beige hover:border-taupe bg-cream/60 rounded-2xl p-6 text-center cursor-pointer transition overflow-hidden">
+                    <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    
+                    <!-- Placeholder -->
+                    <div id="upload-placeholder" class="space-y-2 py-2">
+                        <div class="w-12 h-12 rounded-full bg-white shadow-sm border border-beige flex items-center justify-center mx-auto text-taupe">
+                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-espresso">Chạm để tải ảnh hoặc kéo thả vào đây</p>
+                        <p class="text-xs text-taupe">Hỗ trợ chụp trực tiếp từ camera điện thoại</p>
+                    </div>
+
+                    <!-- Preview & Scan Effect -->
+                    <div id="upload-preview-wrap" class="hidden relative mx-auto w-44 h-44 rounded-xl overflow-hidden shadow-md bg-white">
+                        <img id="upload-preview-img" src="" alt="Preview" class="w-full h-full object-cover">
+                        <!-- Scan overlay -->
+                        <div id="scan-overlay" class="hidden absolute inset-0 bg-espresso/20">
+                            <div class="absolute left-0 right-0 h-1 bg-white shadow-[0_0_12px_#fff] animate-scan"></div>
+                            <span class="absolute bottom-2 left-1/2 -translate-x-1/2 bg-espresso/80 text-white text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap">Đang phân tích AI...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item Name -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-taupe mb-1">Tên món đồ</label>
+                    <input type="text" id="item-name" required placeholder="VD: Áo babydoll trắng tay bồng" class="w-full bg-cream border border-beige rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-taupe/30">
+                </div>
+
+                <!-- Category & Color -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-taupe mb-1">Danh mục</label>
+                        <select id="item-category" class="w-full bg-cream border border-beige rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-taupe/30">
+                            <option value="Áo">Áo</option>
+                            <option value="Quần/Váy">Quần / Váy</option>
+                            <option value="Áo khoác">Áo khoác</option>
+                            <option value="Giày">Giày</option>
+                            <option value="Phụ kiện">Phụ kiện</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-taupe mb-1">Màu chủ đạo</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="item-color-hex" value="#EFE9DE" class="w-9 h-9 rounded-lg border border-beige cursor-pointer bg-transparent p-0.5">
+                            <select id="item-color-group" class="flex-1 bg-cream border border-beige rounded-xl px-2 py-2.5 text-xs focus:outline-none">
+                                <option value="Trắng/Kem">Trắng/Kem</option>
+                                <option value="Đen">Đen</option>
+                                <option value="Be/Nâu">Be/Nâu</option>
+                                <option value="Xanh denim">Xanh denim</option>
+                                <option value="Hồng pastel">Hồng pastel</option>
+                                <option value="Xanh rêu">Xanh rêu</option>
+                                <option value="Xám">Xám</option>
+                                <option value="Khác">Màu khác</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Style Tags -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-taupe mb-1.5">Phong cách & Dịp phù hợp</label>
+                    <div class="flex flex-wrap gap-1.5" id="modal-style-tags">
+                        <!-- Checkboxes styled as chips -->
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeScanModal()" class="flex-1 py-3 rounded-xl bg-cream hover:bg-sand text-espresso text-sm font-medium transition">Hủy</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-espresso hover:bg-espresso/90 text-cream text-sm font-medium transition shadow-sm">Lưu vào tủ đồ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ================= CONSTANTS & STATE =================
+        const STORAGE_KEY_WARDROBE = 'atelier_ai_wardrobe_v1';
+        const STORAGE_KEY_SAVED = 'atelier_ai_saved_v1';
+
+        const AVAILABLE_STYLES = ['Casual', 'Coquette', 'Vintage', 'Thanh lịch', 'Năng động', 'Đi học', 'Đi chơi/Cafe', 'Hẹn hò', 'Dự tiệc', 'Ở nhà'];
+
+        // Default preference state
+        let preferences = {
+            occasion: 'Đi học',
+            weather: 'Mát mẻ',
+            style: 'Tất cả',
+            palette: 'auto'
+        };
+
+        let wardrobe = [];
+        let savedOutfits = [];
+        let currentWardrobeFilter = 'Tất cả';
+
+        // Current generated outfit slots & locks
+        let currentOutfit = {
+            'Áo': null,
+            'Quần/Váy': null,
+            'Áo khoác': null,
+            'Giày': null,
+            'Phụ kiện': null
+        };
+        let lockedSlots = {
+            'Áo': false,
+            'Quần/Váy': false,
+            'Áo khoác': false,
+            'Giày': false,
+            'Phụ kiện': false
+        };
+        let uploadedImageData = null;
+
+        // Pre-made Sample Wardrobe Items (using clean SVG illustrations so they work offline/anywhere without broken URLs)
+        function makeSvgThumb(bg, iconPath, label, accent = '#3B3228') {
+            const svg = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+                <rect width="240" height="240" fill="${bg}" rx="24"/>
+                <g transform="translate(60, 48)" fill="none" stroke="${accent}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                    ${iconPath}
+                </g>
+                <text x="120" y="205" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="${accent}" opacity="0.85">${label}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        const SAMPLE_ITEMS = [
+            {
+                id: 's1', name: 'Áo Babydoll Trắng', category: 'Áo', colorHex: '#FAF7F2', colorGroup: 'Trắng/Kem',
+                styles: ['Coquette', 'Casual', 'Đi học', 'Đi chơi/Cafe', 'Hẹn hò'],
+                image: makeSvgThumb('#F5F0E8', '<path d="M25 25 L45 10 L75 10 L95 25 L110 55 L85 65 L80 48 L88 115 L32 115 L40 48 L35 65 L10 55 Z"/>', 'Babydoll Top', '#5C4E40')
+            },
+            {
+                id: 's2', name: 'Áo Thun Kem Basic', category: 'Áo', colorHex: '#EFE9DE', colorGroup: 'Trắng/Kem',
+                styles: ['Casual', 'Năng động', 'Đi học', 'Ở nhà'],
+                image: makeSvgThumb('#EFE9DE', '<path d="M22 28 L42 14 C52 24 68 24 78 14 L98 28 L112 50 L90 60 L82 46 L82 114 L38 114 L38 46 L30 60 L8 50 Z"/>', 'Basic Tee', '#6E5F50')
+            },
+            {
+                id: 's3', name: 'Sơ Mi Kẻ Sọc Vintage', category: 'Áo', colorHex: '#D6DFEB', colorGroup: 'Xanh denim',
+                styles: ['Vintage', 'Thanh lịch', 'Đi học', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#E2E8F0', '<path d="M28 24 L48 10 L72 10 L92 24 L108 65 L88 72 L80 46 L80 116 L40 116 L40 46 L32 72 L12 65 Z"/><line x1="60" y1="22" x2="60" y2="116"/>', 'Striped Shirt', '#3E5166')
+            },
+            {
+                id: 's4', name: 'Áo Hai Dây Ren Pastel', category: 'Áo', colorHex: '#F3D8D6', colorGroup: 'Hồng pastel',
+                styles: ['Coquette', 'Hẹn hò', 'Dự tiệc'],
+                image: makeSvgThumb('#F7E3E1', '<path d="M35 12 L35 42 M85 12 L85 42 M28 42 C45 50 75 50 92 42 L98 110 L22 110 Z"/>', 'Lace Cami', '#8C5854')
+            },
+            {
+                id: 's5', name: 'Chân Váy Chữ A Denim', category: 'Quần/Váy', colorHex: '#5F7B9A', colorGroup: 'Xanh denim',
+                styles: ['Casual', 'Năng động', 'Đi học', 'Đi chơi/Cafe', 'Coquette'],
+                image: makeSvgThumb('#DDE6F0', '<path d="M35 18 L85 18 L108 110 L12 110 Z"/><line x1="60" y1="18" x2="60" y2="110"/><line x1="32" y1="36" x2="88" y2="36"/>', 'Denim Skirt', '#334E6B')
+            },
+            {
+                id: 's6', name: 'Quần Jeans Ống Rộng', category: 'Quần/Váy', colorHex: '#6B88A8', colorGroup: 'Xanh denim',
+                styles: ['Casual', 'Năng động', 'Đi học', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#E4ECF5', '<path d="M28 16 L92 16 L102 118 L68 118 L60 52 L52 118 L18 118 Z"/>', 'Wide Jeans', '#3B536E')
+            },
+            {
+                id: 's7', name: 'Chân Váy Midi Lụa Be', category: 'Quần/Váy', colorHex: '#E5DCCB', colorGroup: 'Be/Nâu',
+                styles: ['Thanh lịch', 'Vintage', 'Hẹn hò', 'Dự tiệc'],
+                image: makeSvgThumb('#EFE7DA', '<path d="M38 14 L82 14 L104 118 C75 124 45 124 16 118 Z"/>', 'Silk Midi Skirt', '#6E5A43')
+            },
+            {
+                id: 's8', name: 'Quần Short Đen Basic', category: 'Quần/Váy', colorHex: '#2C2825', colorGroup: 'Đen',
+                styles: ['Casual', 'Năng động', 'Ở nhà', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#E3E1DE', '<path d="M25 22 L95 22 L104 92 L66 92 L60 58 L54 92 L16 92 Z"/>', 'Black Shorts', '#2C2825')
+            },
+            {
+                id: 's9', name: 'Cardigan Len Dệt Nâu', category: 'Áo khoác', colorHex: '#B69E87', colorGroup: 'Be/Nâu',
+                styles: ['Vintage', 'Coquette', 'Casual', 'Đi học', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#EAE0D5', '<path d="M22 20 L48 12 L72 12 L98 20 L114 92 L92 98 L84 48 L84 114 L64 114 L60 40 L56 114 L36 114 L36 48 L28 98 L6 92 Z"/>', 'Knit Cardigan', '#5E4632')
+            },
+            {
+                id: 's10', name: 'Blazer Đen Thanh Lịch', category: 'Áo khoác', colorHex: '#2B2B2B', colorGroup: 'Đen',
+                styles: ['Thanh lịch', 'Dự tiệc', 'Hẹn hò', 'Đi học'],
+                image: makeSvgThumb('#E6E4E1', '<path d="M25 18 L50 10 L70 10 L95 18 L112 94 L90 98 L82 48 L84 116 L36 116 L38 48 L30 98 L8 94 Z"/><path d="M50 10 L60 48 L70 10"/>', 'Black Blazer', '#262626')
+            },
+            {
+                id: 's11', name: 'Sneaker Trắng Minimal', category: 'Giày', colorHex: '#FFFFFF', colorGroup: 'Trắng/Kem',
+                styles: ['Casual', 'Năng động', 'Đi học', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#F2EFEA', '<path d="M12 88 L108 88 L108 72 C92 70 76 58 64 42 L44 58 C34 52 22 52 14 62 Z"/><line x1="12" y1="80" x2="108" y2="80"/>', 'White Sneaker', '#4A433B')
+            },
+            {
+                id: 's12', name: 'Giày Mary Jane Đen', category: 'Giày', colorHex: '#23201E', colorGroup: 'Đen',
+                styles: ['Coquette', 'Vintage', 'Thanh lịch', 'Hẹn hò', 'Dự tiệc'],
+                image: makeSvgThumb('#ECE5E2', '<path d="M16 86 L104 86 C106 68 90 62 72 64 L52 64 C38 64 26 48 18 52 Z"/><path d="M46 64 C48 54 58 54 60 64"/>', 'Mary Jane', '#2B2523')
+            },
+            {
+                id: 's13', name: 'Túi Tote Canvas Kem', category: 'Phụ kiện', colorHex: '#F3ECE0', colorGroup: 'Trắng/Kem',
+                styles: ['Casual', 'Vintage', 'Đi học', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#F3EDE2', '<rect x="26" y="42" width="68" height="72" rx="6"/><path d="M42 42 C42 12 78 12 78 42"/>', 'Tote Bag', '#6E5E4F')
+            },
+            {
+                id: 's14', name: 'Nơ Kẹp Tóc Pastel', category: 'Phụ kiện', colorHex: '#E6C2BF', colorGroup: 'Hồng pastel',
+                styles: ['Coquette', 'Hẹn hò', 'Dự tiệc', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#F7E9E8', '<path d="M60 62 C38 38 14 48 20 68 C26 88 46 76 60 62 Z M60 62 C82 38 106 48 100 68 C94 88 74 76 60 62 Z M54 66 L36 104 M66 66 L84 104"/>', 'Ribbon Bow', '#965F5B')
+            },
+            {
+                id: 's15', name: 'Túi Đeo Vai Da Nâu', category: 'Phụ kiện', colorHex: '#8C6244', colorGroup: 'Be/Nâu',
+                styles: ['Thanh lịch', 'Vintage', 'Hẹn hò', 'Đi chơi/Cafe'],
+                image: makeSvgThumb('#EDE2D8', '<path d="M22 58 L98 58 L92 108 L28 108 Z"/><path d="M36 58 C36 22 84 22 84 58"/>', 'Shoulder Bag', '#5C3D28')
+            }
+        ];
+
+        // ================= INITIALIZATION =================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            initPreferenceButtons();
+            initModalStyleTags();
+            initDragAndDrop();
+            updateCounts();
+            renderWardrobe();
+            renderSavedOutfits();
+            lucide.createIcons();
+
+            // Style active buttons on load
+            refreshPrefButtonStyles();
+        });
+
+        function loadFromStorage() {
+            try {
+                const storedW = localStorage.getItem(STORAGE_KEY_WARDROBE);
+                const storedS = localStorage.getItem(STORAGE_KEY_SAVED);
+                if (storedW) wardrobe = JSON.parse(storedW);
+                if (storedS) savedOutfits = JSON.parse(storedS);
+            } catch (e) {
+                console.error('Lỗi đọc localStorage', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_WARDROBE, JSON.stringify(wardrobe));
+                localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(savedOutfits));
+            } catch (e) {
+                showToast('Bộ nhớ trình duyệt đã đầy, hãy xóa bớt ảnh nặng.', 'error');
+            }
+            updateCounts();
+        }
+
+        function updateCounts() {
+            document.getElementById('wardrobe-count-badge').textContent = wardrobe.length;
+            document.getElementById('saved-count-badge').textContent = savedOutfits.length;
+        }
+
+        // ================= NAVIGATION =================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Desktop nav styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-espresso', 'shadow-sm');
+                btn.classList.add('text-taupe');
+            });
+            const activeDesk = document.getElementById(`nav-${tabName}`);
+            if (activeDesk) {
+                activeDesk.classList.add('bg-white', 'text-espresso', 'shadow-sm');
+                activeDesk.classList.remove('text-taupe');
+            }
+
+            // Mobile nav styles
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                btn.classList.remove('text-espresso');
+                btn.classList.add('text-taupe');
+            });
+            const activeMob = document.getElementById(`mob-${tabName}`);
+            if (activeMob) {
+                activeMob.classList.add('text-espresso');
+                activeMob.classList.remove('text-taupe');
+            }
+            lucide.createIcons();
+        }
+
+        // ================= PREFERENCES UI =================
+        function initPreferenceButtons() {
+            setupBtnGroup('occasion-options', 'occasion');
+            setupBtnGroup('weather-options', 'weather');
+            setupBtnGroup('style-options', 'style');
+
+            document.getElementById('palette-select').addEventListener('change', (e) => {
+                preferences.palette = e.target.value;
+            });
+        }
+
+        function setupBtnGroup(containerId, stateKey) {
+            const container = document.getElementById(containerId);
+            container.querySelectorAll('.pref-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    container.querySelectorAll('.pref-btn').forEach(b => b.classList.remove('active-pref'));
+                    btn.classList.add('active-pref');
+                    preferences[stateKey] = btn.dataset.value;
+                    refreshPrefButtonStyles();
+                });
+            });
+        }
+
+        function refreshPrefButtonStyles() {
+            document.querySelectorAll('.pref-btn').forEach(btn => {
+                if (btn.classList.contains('active-pref')) {
+                    btn.classList.add('bg-espresso', 'text-cream', 'border-espresso', 'shadow-sm');
+                    btn.classList.remove('bg-cream', 'text-espresso', 'border-beige', 'hover:bg-sand');
+                } else {
+                    btn.classList.remove('bg-espresso', 'text-cream', 'border-espresso', 'shadow-sm');
+                    btn.classList.add('bg-cream', 'text-espresso', 'border-beige', 'hover:bg-sand');
+                }
+            });
+        }
+
+        // ================= SAMPLE WARDROBE =================
+        function loadSampleWardrobe() {
+            let addedCount = 0;
+            SAMPLE_ITEMS.forEach(sample => {
+                if (!wardrobe.some(item => item.id === sample.id)) {
+                    wardrobe.push({ ...sample });
+                    addedCount++;
+                }
+            });
+            saveToStorage();
+            renderWardrobe();
+            if (addedCount > 0) {
+                showToast(`Đã nạp thành công ${addedCount} món đồ mẫu!`, 'success');
+                generateOutfit();
+            } else {
+                showToast('Tất cả đồ mẫu đã có trong tủ đồ của bạn.', 'info');
+            }
+        }
+
+        // ================= AI OUTFIT MIXER ALGORITHM =================
+        function scoreItem(item, slot) {
+            let score = 10; // Base score
+            // Occasion match
+            if (item.styles.includes(preferences.occasion)) score += 25;
+            // Style match
+            if (preferences.style !== 'Tất cả' && item.styles.includes(preferences.style)) score += 25;
+
+            // Color palette harmony
+            const p = preferences.palette;
+            if (p === 'neutral' && ['Trắng/Kem', 'Đen', 'Be/Nâu', 'Xám'].includes(item.colorGroup)) score += 20;
+            if (p === 'pastel' && ['Trắng/Kem', 'Hồng pastel', 'Be/Nâu'].includes(item.colorGroup)) score += 20;
+            if (p === 'earth' && ['Be/Nâu', 'Trắng/Kem', 'Xanh rêu'].includes(item.colorGroup)) score += 20;
+            if (p === 'denim' && ['Xanh denim', 'Trắng/Kem', 'Đen'].includes(item.colorGroup)) score += 20;
+
+            // Small randomness so re-rolling gives fresh combinations
+            score += Math.random() * 18;
+            return score;
+        }
+
+        function pickBestItem(category) {
+            const candidates = wardrobe.filter(i => i.category === category);
+            if (candidates.length === 0) return null;
+
+            const scored = candidates.map(item => ({ item, score: scoreItem(item, category) }));
+            scored.sort((a, b) => b.score - a.score);
+
+            // Pick among top 2 to keep variety while staying relevant
+            const topN = Math.min(2, scored.length);
+            return scored[Math.floor(Math.random() * topN)].item;
+        }
+
+        function generateOutfit() {
+            if (wardrobe.length < 2) {
+                showToast('Hãy thêm ít nhất 2 món đồ hoặc nhấn "Nạp tủ đồ mẫu"!', 'error');
+                document.getElementById('mixer-empty-state').classList.remove('hidden');
+                document.getElementById('outfit-result-container').classList.add('hidden');
+                return;
+            }
+
+            // Decide if outerwear is recommended based on weather
+            const needsOuterwear = preferences.weather === 'Se lạnh' || preferences.weather === 'Mưa' || preferences.occasion === 'Dự tiệc';
+
+            const slots = ['Áo', 'Quần/Váy', 'Áo khoác', 'Giày', 'Phụ kiện'];
+            slots.forEach(slot => {
+                if (lockedSlots[slot] && currentOutfit[slot]) {
+                    return; // Keep pinned item
+                }
+                if (slot === 'Áo khoác' && !needsOuterwear && preferences.weather === 'Nắng nóng') {
+                    currentOutfit[slot] = null;
+                } else {
+                    currentOutfit[slot] = pickBestItem(slot);
+                }
+            });
+
+            renderOutfitResult();
+        }
+
+        function toggleLock(slot) {
+            if (!currentOutfit[slot]) return;
+            lockedSlots[slot] = !lockedSlots[slot];
+            renderOutfitResult();
+            showToast(lockedSlots[slot] ? `Đã ghim ${slot}` : `Đã bỏ ghim ${slot}`, 'info');
+        }
+
+        function renderOutfitResult() {
+            document.getElementById('mixer-empty-state').classList.add('hidden');
+            document.getElementById('outfit-result-container').classList.remove('hidden');
+            document.getElementById('btn-save-outfit').disabled = false;
+
+            const grid = document.getElementById('outfit-grid');
+            grid.innerHTML = '';
+
+            const slotOrder = ['Áo', 'Quần/Váy', 'Áo khoác', 'Giày', 'Phụ kiện'];
+            const activeItems = [];
+
+            slotOrder.forEach(slot => {
+                const item = currentOutfit[slot];
+                if (!item) return;
+                activeItems.push(item);
+
+                const isLocked = lockedSlots[slot];
+                const card = document.createElement('div');
+                card.className = `relative group bg-cream/60 rounded-2xl p-2.5 border transition-all ${isLocked ? 'border-terracotta ring-1 ring-terracotta/40' : 'border-beige hover:border-taupe'}`;
+                card.innerHTML = `
+                    <div class="relative aspect-square rounded-xl overflow-hidden bg-white mb-2">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                        <button onclick="toggleLock('${slot}')" title="${isLocked ? 'Bỏ ghim' : 'Ghim món này'}" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition ${isLocked ? 'bg-terracotta text-white' : 'bg-white/90 text-taupe hover:text-espresso'}">
+                            <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span class="absolute bottom-2 left-2 text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/90 text-espresso shadow-sm">${slot}</span>
+                    </div>
+                    <h4 class="text-xs font-semibold text-espresso truncate">${item.name}</h4>
+                    <div class="flex items-center gap-1.5 mt-1">
+                        <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: ${item.colorHex}"></span>
+                        <span class="text-[10px] text-taupe truncate">${item.colorGroup}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Title & Reasoning
+            document.getElementById('outfit-title').textContent = `Set ${preferences.occasion} • ${preferences.weather}`;
+            
+            const colorsUsed = [...new Set(activeItems.map(i => i.colorGroup))].join(', ');
+            const weatherNote = preferences.weather === 'Se lạnh' || preferences.weather === 'Mưa'
+                ? 'Có thêm lớp áo khoác giữ ấm phù hợp thời tiết.'
+                : preferences.weather === 'Nắng nóng'
+                ? 'Tối giản lớp áo để luôn thoáng mát, dễ chịu cả ngày.'
+                : 'Cân bằng hoàn hảo giữa sự thoải mái và tính thời trang.';
+
+            document.getElementById('outfit-reasoning').textContent = 
+                `Bộ trang phục kết hợp hài hòa giữa tông màu ${colorsUsed}, rất hợp cho dịp ${preferences.occasion.toLowerCase()}. ${weatherNote}`;
+
+            const tagsWrap = document.getElementById('outfit-tags-summary');
+            const allStyles = [...new Set(activeItems.flatMap(i => i.styles))].slice(0, 5);
+            tagsWrap.innerHTML = allStyles.map(t => `<span class="text-[11px] bg-white border border-beige px-2.5 py-0.5 rounded-full text-taupe">#${t}</span>`).join('');
+
+            lucide.createIcons();
+        }
+
+        // ================= SAVE & MANAGE OUTFITS =================
+        function saveCurrentOutfit() {
+            const items = Object.values(currentOutfit).filter(Boolean);
+            if (items.length === 0) return;
+
+            const newSaved = {
+                id: 'out_' + Date.now(),
+                title: `Set ${preferences.occasion} (${preferences.weather})`,
+                date: new Date().toLocaleDateString('vi-VN'),
+                reasoning: document.getElementById('outfit-reasoning').textContent,
+                items: items
+            };
+
+            savedOutfits.unshift(newSaved);
+            saveToStorage();
+            renderSavedOutfits();
+            showToast('Đã lưu set đồ vào Bộ sưu tập!', 'success');
+        }
+
+        function deleteSavedOutfit(id) {
+            savedOutfits = savedOutfits.filter(o => o.id !== id);
+            saveToStorage();
+            renderSavedOutfits();
+            showToast('Đã xóa set đồ khỏi bộ sưu tập.', 'info');
+        }
+
+        function renderSavedOutfits() {
+            const grid = document.getElementById('saved-outfits-grid');
+            if (savedOutfits.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-beige/80">
+                        <i data-lucide="heart" class="w-10 h-10 text-taupe/50 mx-auto mb-3"></i>
+                        <p class="font-medium text-espresso">Chưa có bộ đồ nào được lưu</p>
+                        <p class="text-sm text-taupe mt-1">Hãy phối đồ và nhấn "Lưu set đồ" để tạo bộ sưu tập riêng.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = savedOutfits.map(outfit => `
+                <div class="bg-white rounded-3xl p-5 border border-beige/80 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-[11px] text-taupe">${outfit.date}</span>
+                            <h3 class="font-serif text-lg font-medium text-espresso">${outfit.title}</h3>
+                        </div>
+                        <button onclick="deleteSavedOutfit('${outfit.id}')" class="p-2 rounded-full text-taupe hover:text-terracotta hover:bg-cream transition" title="Xóa">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex gap-2 overflow-x-auto pb-1">
+                        ${outfit.items.map(item => `
+                            <div class="w-20 shrink-0">
+                                <img src="${item.image}" alt="${item.name}" class="w-20 h-20 object-cover rounded-xl bg-cream border border-beige/60">
+                                <p class="text-[10px] text-espresso truncate mt-1 text-center">${item.name}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <p class="text-xs text-taupe leading-relaxed bg-cream/70 p-3 rounded-xl border border-beige/60">${outfit.reasoning}</p>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ================= WARDROBE MANAGEMENT =================
+        function filterWardrobe(cat) {
+            currentWardrobeFilter = cat;
+            document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.classList.add('bg-espresso', 'text-cream');
+                    btn.classList.remove('bg-white', 'border', 'border-beige', 'text-taupe');
+                } else {
+                    btn.classList.remove('bg-espresso', 'text-cream');
+                    btn.classList.add('bg-white', 'border', 'border-beige', 'text-taupe');
+                }
+            });
+            renderWardrobe();
+        }
+
+        function deleteWardrobeItem(id) {
+            wardrobe = wardrobe.filter(i => i.id !== id);
+            // Also clear if in current outfit
+            Object.keys(currentOutfit).forEach(k => {
+                if (currentOutfit[k] && currentOutfit[k].id === id) {
+                    currentOutfit[k] = null;
+                    lockedSlots[k] = false;
+                }
+            });
+            saveToStorage();
+            renderWardrobe();
+            showToast('Đã xóa món đồ khỏi tủ.', 'info');
+        }
+
+        function renderWardrobe() {
+            const grid = document.getElementById('wardrobe-grid');
+            const filtered = currentWardrobeFilter === 'Tất cả'
+                ? wardrobe
+                : wardrobe.filter(i => i.category === currentWardrobeFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-beige/80">
+                        <p class="text-espresso font-medium">Chưa có món đồ nào trong mục này</p>
+                        <p class="text-xs text-taupe mt-1">Nhấn "Scan / Thêm đồ" hoặc "Nạp đồ mẫu" để bắt đầu.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="group bg-white rounded-2xl p-2.5 border border-beige/80 shadow-sm hover:shadow-md transition-all flex flex-col">
+                    <div class="relative aspect-square rounded-xl overflow-hidden bg-cream mb-2.5">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                        <button onclick="deleteWardrobeItem('${item.id}')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 text-taupe hover:text-terracotta flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition shadow-sm" title="Xóa">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span class="absolute bottom-2 left-2 text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/90 text-espresso">${item.category}</span>
+                    </div>
+                    <h4 class="text-sm font-medium text-espresso truncate">${item.name}</h4>
+                    <div class="flex items-center gap-1.5 mt-1">
+                        <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: ${item.colorHex}"></span>
+                        <span class="text-[11px] text-taupe">${item.colorGroup}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                        ${item.styles.slice(0, 2).map(s => `<span class="text-[9px] bg-cream text-taupe px-1.5 py-0.5 rounded-md border border-beige/60">${s}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ================= SCAN / UPLOAD MODAL =================
+        function openScanModal() {
+            const modal = document.getElementById('scan-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScanModal() {
+            const modal = document.getElementById('scan-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('add-item-form').reset();
+            document.getElementById('upload-placeholder').classList.remove('hidden');
+            document.getElementById('upload-preview-wrap').classList.add('hidden');
+            uploadedImageData = null;
+        }
+
+        function initModalStyleTags() {
+            const wrap = document.getElementById('modal-style-tags');
+            wrap.innerHTML = AVAILABLE_STYLES.map(style => `
+                <label class="cursor-pointer">
+                    <input type="checkbox" name="styleTag" value="${style}" class="peer hidden">
+                    <span class="inline-block px-3 py-1.5 rounded-full text-xs border border-beige bg-cream text-taupe peer-checked:bg-espresso peer-checked:text-cream peer-checked:border-espresso transition">${style}</span>
+                </label>
+            `).join('');
+        }
+
+        function initDragAndDrop() {
+            const zone = document.getElementById('drop-zone');
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('border-espresso', 'bg-sand/50');
+            });
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('border-espresso', 'bg-sand/50');
+            });
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('border-espresso', 'bg-sand/50');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    processImageFile(e.dataTransfer.files[0]);
+                }
+            });
+        }
+
+        function handleImageUpload(e) {
+            if (e.target.files && e.target.files[0]) {
+                processImageFile(e.target.files[0]);
+            }
+        }
+
+        function processImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    // Resize to keep localStorage lightweight
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 400;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = h * (maxDim / w); w = maxDim; }
+                    else if (h > maxDim) { w = w * (maxDim / h); h = maxDim; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    uploadedImageData = canvas.toDataURL('image/jpeg', 0.8);
+
+                    // Show preview & simulate AI scanning
+                    document.getElementById('upload-placeholder').classList.add('hidden');
+                    document.getElementById('upload-preview-wrap').classList.remove('hidden');
+                    document.getElementById('upload-preview-img').src = uploadedImageData;
+                    document.getElementById('scan-overlay').classList.remove('hidden');
+
+                    // Detect dominant center color
+                    const centerPixel = ctx.getImageData(Math.floor(w/2), Math.floor(h/2), 1, 1).data;
+                    const hex = "#" + ((1 << 24) + (centerPixel[0] << 16) + (centerPixel[1] << 8) + centerPixel[2]).toString(16).slice(1);
+                    document.getElementById('item-color-hex').value = hex;
+
+                    setTimeout(() => {
+                        document.getElementById('scan-overlay').classList.add('hidden');
+                        showToast('AI đã quét và nhận diện màu sắc chủ đạo!', 'success');
+                    }, 1500);
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveNewItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('item-name').value.trim();
+            const category = document.getElementById('item-category').value;
+            const colorHex = document.getElementById('item-color-hex').value;
+            const colorGroup = document.getElementById('item-color-group').value;
+            const selectedStyles = Array.from(document.querySelectorAll('input[name="styleTag"]:checked')).map(c => c.value);
+
+            const image = uploadedImageData || makeSvgThumb(colorHex, '<circle cx="60" cy="60" r="34"/>', category);
+
+            wardrobe.unshift({
+                id: 'item_' + Date.now(),
+                name,
+                category,
+                colorHex,
+                colorGroup,
+                styles: selectedStyles.length > 0 ? selectedStyles : ['Casual'],
+                image
+            });
+
+            saveToStorage();
+            renderWardrobe();
+            closeScanModal();
+            showToast(`Đã thêm "${name}" vào tủ đồ!`, 'success');
+        }
+
+        // ================= TOAST HELPER =================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-espresso text-cream border-espresso',
+                error: 'bg-terracotta text-white border-terracotta',
+                info: 'bg-white text-espresso border-beige'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium fade-up ${colors[type]}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
